@@ -1,0 +1,129 @@
+<div>
+  <div class="flex items-center justify-between mb-6">
+    <h1 class="text-2xl font-bold text-gray-800">Frequencia</h1>
+    @if (grid()) {
+      <div class="flex gap-2">
+        <button (click)="downloadPdf()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm">PDF</button>
+        <button
+          (click)="viewMode.set(viewMode() === 'grid' ? 'daily' : 'grid')"
+          class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 text-sm">
+          {{ viewMode() === 'grid' ? 'Chamada Diaria' : 'Visao Mensal' }}
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- Filters -->
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-6">
+    <div class="flex gap-4 items-end">
+      <div class="flex-1">
+        <label class="block text-sm font-medium text-gray-700 mb-1">Turma</label>
+        <select [(ngModel)]="selectedClassId" (ngModelChange)="loadGrid()" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-sm focus:ring-2 focus:ring-blue-500">
+          <option value="">Selecione a turma</option>
+          @for (cls of classes(); track cls.id) {
+            <option [value]="cls.id">{{ cls.name }} - {{ cls.gradeLevel }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Mes</label>
+        <select [(ngModel)]="selectedMonth" (ngModelChange)="loadGrid()" class="px-3 py-2 border border-gray-300 rounded-lg bg-white text-sm focus:ring-2 focus:ring-blue-500">
+          @for (m of months; track m.value) {
+            <option [value]="m.value">{{ m.label }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Ano</label>
+        <input [(ngModel)]="selectedYear" type="number" (ngModelChange)="loadGrid()" class="w-24 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
+      </div>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="flex justify-center py-12">
+      <svg class="animate-spin h-8 w-8 text-blue-600" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+    </div>
+  } @else if (grid()) {
+    @if (viewMode() === 'grid') {
+      <!-- Monthly Grid View -->
+      <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
+        <table class="w-full text-xs">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-3 py-2 text-left font-medium text-gray-500 sticky left-0 bg-gray-50">Aluno</th>
+              @for (day of getDaysInMonth(); track day) {
+                <th class="px-1 py-2 text-center font-medium text-gray-500 min-w-[28px]">{{ day }}</th>
+              }
+              <th class="px-2 py-2 text-center font-medium text-gray-500 bg-green-50">P</th>
+              <th class="px-2 py-2 text-center font-medium text-gray-500 bg-red-50">F</th>
+              <th class="px-2 py-2 text-center font-medium text-gray-500 bg-yellow-50">J</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            @for (student of grid()!.students; track student.studentId) {
+              <tr class="hover:bg-gray-50">
+                <td class="px-3 py-2 font-medium text-gray-800 whitespace-nowrap sticky left-0 bg-white">{{ student.studentName }}</td>
+                @for (day of getDaysInMonth(); track day) {
+                  <td class="px-0.5 py-1 text-center">
+                    @if (student.days[day.toString()]; as status) {
+                      <span [class]="'inline-block w-6 h-6 leading-6 rounded text-[10px] font-bold ' + getStatusClass(status)">
+                        {{ getStatusAbbr(status) }}
+                      </span>
+                    } @else {
+                      <span class="text-gray-300">-</span>
+                    }
+                  </td>
+                }
+                <td class="px-2 py-2 text-center font-medium bg-green-50">{{ student.totalPresences }}</td>
+                <td class="px-2 py-2 text-center font-medium bg-red-50">{{ student.totalAbsences }}</td>
+                <td class="px-2 py-2 text-center font-medium bg-yellow-50">{{ student.totalJustified }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <!-- Daily Attendance View -->
+      <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+        <div class="flex items-center gap-4 mb-6">
+          <label class="text-sm font-medium text-gray-700">Dia:</label>
+          <select [(ngModel)]="selectedDay" (ngModelChange)="prepareDailyAttendance()" class="px-3 py-2 border border-gray-300 rounded-lg bg-white text-sm focus:ring-2 focus:ring-blue-500">
+            @for (day of getDaysInMonth(); track day) {
+              <option [value]="day">{{ day }}</option>
+            }
+          </select>
+          <button (click)="saveDailyAttendance()" [disabled]="saving()" class="ml-auto px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm disabled:opacity-50">
+            {{ saving() ? 'Salvando...' : 'Salvar Chamada' }}
+          </button>
+        </div>
+        <div class="space-y-2">
+          @for (entry of dailyAttendance; track entry.studentId) {
+            <div class="flex items-center justify-between py-2 px-4 rounded-lg hover:bg-gray-50">
+              <span class="font-medium text-gray-800">{{ entry.studentName }}</span>
+              <div class="flex gap-2">
+                <button
+                  (click)="entry.status = 'Present'"
+                  [class]="entry.status === 'Present' ? 'px-3 py-1 rounded-lg text-sm font-medium bg-green-600 text-white' : 'px-3 py-1 rounded-lg text-sm font-medium bg-gray-100 text-gray-600 hover:bg-green-100'">
+                  Presente
+                </button>
+                <button
+                  (click)="entry.status = 'Absent'"
+                  [class]="entry.status === 'Absent' ? 'px-3 py-1 rounded-lg text-sm font-medium bg-red-600 text-white' : 'px-3 py-1 rounded-lg text-sm font-medium bg-gray-100 text-gray-600 hover:bg-red-100'">
+                  Falta
+                </button>
+                <button
+                  (click)="entry.status = 'Justified'"
+                  [class]="entry.status === 'Justified' ? 'px-3 py-1 rounded-lg text-sm font-medium bg-yellow-600 text-white' : 'px-3 py-1 rounded-lg text-sm font-medium bg-gray-100 text-gray-600 hover:bg-yellow-100'">
+                  Justificada
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  } @else {
+    <div class="text-center py-12 text-gray-500">Selecione uma turma para visualizar a frequencia</div>
+  }
+</div>

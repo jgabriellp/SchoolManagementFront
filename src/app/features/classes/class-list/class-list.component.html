@@ -1,0 +1,93 @@
+<div>
+  <div class="flex items-center justify-between mb-6">
+    <h1 class="text-2xl font-bold text-gray-800">Turmas</h1>
+    <div class="flex items-center gap-3">
+      <select [(ngModel)]="selectedYearId" (ngModelChange)="load()" class="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500">
+        <option value="">Todos os anos</option>
+        @for (year of academicYears(); track year.id) {
+          <option [value]="year.id">{{ year.year }}{{ year.isActive ? ' (Ativo)' : '' }}</option>
+        }
+      </select>
+      <button (click)="openCreate()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+        Nova Turma
+      </button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="flex justify-center py-12">
+      <svg class="animate-spin h-8 w-8 text-blue-600" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+    </div>
+  } @else {
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      @for (cls of classes(); track cls.id) {
+        <a [routerLink]="['/classes', cls.id]" class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 hover:shadow-md transition-shadow block">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-lg font-bold text-gray-800">{{ cls.name }}</h3>
+            <span [class]="cls.type === 'Infantil'
+              ? 'px-2.5 py-0.5 rounded-full text-xs font-medium bg-pink-100 text-pink-700'
+              : 'px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700'">
+              {{ cls.type }}
+            </span>
+          </div>
+          <div class="space-y-1 text-sm text-gray-600">
+            <p>Nivel: <strong>{{ cls.gradeLevel }}</strong></p>
+            <p>Turno: <strong>{{ cls.shift }}</strong></p>
+            <p>Alunos: <strong>{{ cls.students.length }}</strong></p>
+            <p>Professores: <strong>{{ cls.teacherAssignments.length }}</strong></p>
+          </div>
+        </a>
+      } @empty {
+        <div class="col-span-full text-center py-12 text-gray-500">Nenhuma turma cadastrada</div>
+      }
+    </div>
+  }
+</div>
+
+@if (showModal()) {
+  <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
+      <h2 class="text-lg font-bold text-gray-800 mb-4">Nova Turma</h2>
+      <form (ngSubmit)="save()" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Nome</label>
+          <input [(ngModel)]="form.name" name="name" required placeholder="Ex: 5A" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Tipo</label>
+            <select [(ngModel)]="form.type" name="type" required class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500">
+              @for (t of classTypes; track t) { <option [value]="t">{{ t }}</option> }
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Turno</label>
+            <select [(ngModel)]="form.shift" name="shift" required class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500">
+              <option value="Matutino">Matutino</option>
+              <option value="Vespertino">Vespertino</option>
+              <option value="Noturno">Noturno</option>
+              <option value="Integral">Integral</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Nivel/Serie</label>
+          <input [(ngModel)]="form.gradeLevel" name="gradeLevel" required placeholder="Ex: 5o Ano" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Ano Letivo</label>
+          <select [(ngModel)]="form.academicYearId" name="yearId" required class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500">
+            @for (year of academicYears(); track year.id) {
+              <option [value]="year.id">{{ year.year }}</option>
+            }
+          </select>
+        </div>
+        <div class="flex justify-end gap-3 pt-4">
+          <button type="button" (click)="showModal.set(false)" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">Cancelar</button>
+          <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

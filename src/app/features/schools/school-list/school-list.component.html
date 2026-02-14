@@ -1,0 +1,147 @@
+<div>
+  <div class="flex items-center justify-between mb-6">
+    <h1 class="text-2xl font-bold text-gray-800">Escolas</h1>
+    <button (click)="openCreate()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+      Nova Escola
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="flex justify-center py-12">
+      <svg class="animate-spin h-8 w-8 text-blue-600" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+    </div>
+  } @else {
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+      <table class="w-full">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nome</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">CNPJ</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Cidade/UF</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Acoes</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          @for (school of schools(); track school.id) {
+            <tr class="hover:bg-gray-50">
+              <td class="px-6 py-4">
+                <p class="font-medium text-gray-800">{{ school.name }}</p>
+                <p class="text-sm text-gray-500">{{ school.slug }}</p>
+              </td>
+              <td class="px-6 py-4 text-sm text-gray-600">{{ school.cnpj }}</td>
+              <td class="px-6 py-4 text-sm text-gray-600">{{ school.city }}/{{ school.state }}</td>
+              <td class="px-6 py-4">
+                <span [class]="school.isActive
+                  ? 'px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700'
+                  : 'px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700'">
+                  {{ school.isActive ? 'Ativa' : 'Inativa' }}
+                </span>
+              </td>
+              <td class="px-6 py-4 text-right space-x-2">
+                <button (click)="openEdit(school)" class="text-blue-600 hover:text-blue-800 text-sm font-medium">Editar</button>
+                <button (click)="toggleActive(school)" [class]="school.isActive ? 'text-red-600 hover:text-red-800 text-sm font-medium' : 'text-green-600 hover:text-green-800 text-sm font-medium'">
+                  {{ school.isActive ? 'Desativar' : 'Ativar' }}
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="px-6 py-12 text-center text-gray-500">Nenhuma escola cadastrada</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+<!-- Modal -->
+@if (showModal()) {
+  <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
+      <h2 class="text-lg font-bold text-gray-800 mb-4">{{ editing() ? 'Editar Escola' : 'Nova Escola' }}</h2>
+      <form (ngSubmit)="save()" class="space-y-4">
+        @if (editing()) {
+          <!-- Edit form -->
+          <div class="grid grid-cols-2 gap-4">
+            <div class="col-span-2">
+              <label class="block text-sm font-medium text-gray-700 mb-1">Nome</label>
+              <input [(ngModel)]="editForm.name" name="name" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">CNPJ</label>
+              <input [(ngModel)]="editForm.cnpj" name="cnpj" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">E-mail</label>
+              <input [(ngModel)]="editForm.email" name="email" type="email" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Telefone</label>
+              <input [(ngModel)]="editForm.phone" name="phone" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Cidade</label>
+              <input [(ngModel)]="editForm.city" name="city" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">UF</label>
+              <input [(ngModel)]="editForm.state" name="state" required maxlength="2" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+          </div>
+        } @else {
+          <!-- Create form -->
+          <div class="grid grid-cols-2 gap-4">
+            <div class="col-span-2">
+              <label class="block text-sm font-medium text-gray-700 mb-1">Nome</label>
+              <input [(ngModel)]="form.name" name="name" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">CNPJ</label>
+              <input [(ngModel)]="form.cnpj" name="cnpj" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">E-mail da Escola</label>
+              <input [(ngModel)]="form.email" name="email" type="email" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Telefone</label>
+              <input [(ngModel)]="form.phone" name="phone" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Cidade</label>
+              <input [(ngModel)]="form.city" name="city" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">UF</label>
+              <input [(ngModel)]="form.state" name="state" required maxlength="2" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+          </div>
+
+          <!-- Admin fields (only for creation) -->
+          <div class="border-t border-gray-200 pt-4 mt-4">
+            <h3 class="text-sm font-semibold text-gray-700 mb-3">Administrador da Escola</h3>
+            <div class="grid grid-cols-2 gap-4">
+              <div class="col-span-2">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Nome Completo</label>
+                <input [(ngModel)]="form.adminFullName" name="adminFullName" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">E-mail do Admin</label>
+                <input [(ngModel)]="form.adminEmail" name="adminEmail" type="email" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Senha do Admin</label>
+                <input [(ngModel)]="form.adminPassword" name="adminPassword" type="password" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+              </div>
+            </div>
+          </div>
+        }
+        <div class="flex justify-end gap-3 pt-4">
+          <button type="button" (click)="showModal.set(false)" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">Cancelar</button>
+          <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

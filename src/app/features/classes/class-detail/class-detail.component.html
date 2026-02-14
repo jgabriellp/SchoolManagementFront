@@ -1,0 +1,115 @@
+@if (loading()) {
+  <div class="flex justify-center py-12">
+    <svg class="animate-spin h-8 w-8 text-blue-600" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+  </div>
+} @else if (schoolClass()) {
+  <div>
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h1 class="text-2xl font-bold text-gray-800">{{ schoolClass()!.name }}</h1>
+        <p class="text-gray-500">{{ schoolClass()!.gradeLevel }} - {{ schoolClass()!.shift }} - {{ schoolClass()!.type }}</p>
+      </div>
+      <button (click)="downloadFullDiary()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        Diario Completo (PDF)
+      </button>
+    </div>
+
+    <!-- Teachers Section -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 mb-6">
+      <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+        <h2 class="font-semibold text-gray-800">Professores</h2>
+        <button (click)="showTeacherModal.set(true)" class="text-blue-600 hover:text-blue-800 text-sm font-medium">+ Vincular Professor</button>
+      </div>
+      <div class="divide-y divide-gray-100">
+        @for (ta of schoolClass()!.teacherAssignments; track ta.teacherId + ta.subjectId) {
+          <div class="px-6 py-3 flex items-center justify-between">
+            <div>
+              <span class="font-medium text-gray-800">{{ getTeacherName(ta.teacherId) }}</span>
+              <span class="text-sm text-gray-500 ml-2">- {{ getSubjectName(ta.subjectId) }}</span>
+            </div>
+            <button (click)="removeTeacher(ta.teacherId, ta.subjectId)" class="text-red-500 hover:text-red-700 text-sm">Remover</button>
+          </div>
+        } @empty {
+          <div class="px-6 py-4 text-center text-gray-400 text-sm">Nenhum professor vinculado</div>
+        }
+      </div>
+    </div>
+
+    <!-- Students Section -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100">
+      <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+        <h2 class="font-semibold text-gray-800">Alunos ({{ schoolClass()!.students.length }})</h2>
+        <button (click)="showStudentModal.set(true)" class="text-blue-600 hover:text-blue-800 text-sm font-medium">+ Matricular Alunos</button>
+      </div>
+      <div class="divide-y divide-gray-100">
+        @for (studentId of schoolClass()!.students; track studentId) {
+          <div class="px-6 py-3 flex items-center justify-between">
+            <span class="text-gray-800">{{ getStudentName(studentId) }}</span>
+            <button (click)="removeStudent(studentId)" class="text-red-500 hover:text-red-700 text-sm">Remover</button>
+          </div>
+        } @empty {
+          <div class="px-6 py-4 text-center text-gray-400 text-sm">Nenhum aluno matriculado</div>
+        }
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Teacher Modal -->
+@if (showTeacherModal()) {
+  <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
+      <h2 class="text-lg font-bold text-gray-800 mb-4">Vincular Professor</h2>
+      <form (ngSubmit)="assignTeacher()" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Professor</label>
+          <select [(ngModel)]="selectedTeacherId" name="teacher" required class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500">
+            <option value="" disabled>Selecione</option>
+            @for (t of allTeachers(); track t.id) {
+              <option [value]="t.id">{{ t.fullName }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Disciplina</label>
+          <select [(ngModel)]="selectedSubjectId" name="subject" required class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500">
+            <option value="" disabled>Selecione</option>
+            @for (s of subjects(); track s.id) {
+              <option [value]="s.id">{{ s.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="flex justify-end gap-3">
+          <button type="button" (click)="showTeacherModal.set(false)" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">Cancelar</button>
+          <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Vincular</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Student Modal -->
+@if (showStudentModal()) {
+  <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
+      <h2 class="text-lg font-bold text-gray-800 mb-4">Matricular Alunos</h2>
+      <div class="max-h-64 overflow-y-auto border border-gray-200 rounded-lg divide-y divide-gray-100 mb-4">
+        @for (student of availableStudents(); track student.id) {
+          <label class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer">
+            <input type="checkbox" [checked]="selectedStudentIds.includes(student.id)" (change)="toggleStudentSelection(student.id)" class="mr-3 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+            <span class="text-sm text-gray-800">{{ student.fullName }}</span>
+          </label>
+        } @empty {
+          <div class="p-4 text-center text-gray-400 text-sm">Nenhum aluno disponivel</div>
+        }
+      </div>
+      <div class="flex justify-end gap-3">
+        <button (click)="showStudentModal.set(false)" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">Cancelar</button>
+        <button (click)="enrollStudents()" [disabled]="selectedStudentIds.length === 0" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50">
+          Matricular ({{ selectedStudentIds.length }})
+        </button>
+      </div>
+    </div>
+  </div>
+}
